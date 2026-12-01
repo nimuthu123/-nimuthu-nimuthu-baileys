@@ -8,6 +8,9 @@ message ClientPairingProps {
     optional bool isHsThumbnailSyncEnabled = 4;
     optional bytes subscriptionSyncPayload = 5;
     optional bool isBotJidDbMigrated = 6;
+    optional bytes companionAddPeerPayload = 7;
+    optional bool isCompanionRegistrationFgsEnabled = 8;
+    optional bool isCompanionPairingProgressUiEnabled = 10;
 }
 
 message EncryptedPairingRequest {
@@ -47,6 +50,7 @@ message DeviceProps {
     optional PlatformType platformType = 3;
     optional bool requireFullSync = 4;
     optional HistorySyncConfig historySyncConfig = 5;
+    optional string deviceName = 6;
     message AppVersion {
         optional uint32 primary = 1;
         optional uint32 secondary = 2;
@@ -81,7 +85,8 @@ message DeviceProps {
         optional bool supportInlineContacts = 24;
         optional bool supportNewsletter = 25;
         optional bool supportUniversalReachChat = 26;
-        optional bool supportOmittedConversationIndex = 27;
+        optional bool supportOmittedConversationMetadata = 28;
+        optional bool supportDraftSync = 29;
     }
     enum PlatformType {
         UNKNOWN = 0;

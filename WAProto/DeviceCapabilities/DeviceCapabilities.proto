@@ -13,9 +13,18 @@ message DeviceCapabilities {
     optional ContactRefresh contactRefresh = 9;
     optional ReverseHistorySync reverseHistorySync = 10;
     optional NewsletterChatsMigration newsletterChatsMigration = 11;
+    optional HostWriteMutationSupport hostWriteMutationSupport = 12;
+    optional BizAiWebOnboarding bizAiWebOnboarding = 13;
+    optional PhoneNumberSharing phoneNumberSharing = 14;
+    optional RecentConversationsOnDemand recentConversationsOnDemand = 15;
+    optional AiMuseJarvisGzip aiMuseJarvisGzip = 16;
+    optional DraftSync draftSync = 17;
     message AiFbidMigration {
         optional uint64 chatDbMigrationTimestamp = 1;
         optional uint32 supportVersion = 2;
+    }
+    message AiMuseJarvisGzip {
+        optional uint32 supportVersion = 1;
     }
     message AiThread {
         optional SupportLevel supportLevel = 1;
@@ -27,6 +36,9 @@ message DeviceCapabilities {
     }
     message BizAiSettingsSync {
         optional bool handoffRemovalTimingEnabled = 1;
+    }
+    message BizAiWebOnboarding {
+        optional uint32 version = 1;
     }
     message BusinessBroadcast {
         optional bool importListEnabled = 1;
@@ -44,6 +56,12 @@ message DeviceCapabilities {
     message ContactRefresh {
         optional bool refreshSupported = 1;
     }
+    message DraftSync {
+        optional uint32 version = 1;
+    }
+    message HostWriteMutationSupport {
+        repeated string mutationNames = 1;
+    }
     message LIDMigration {
         optional uint64 chatDbMigrationTimestamp = 1;
     }
@@ -56,6 +74,12 @@ message DeviceCapabilities {
         optional bool effectiveMigrated = 1;
         optional int64 countdownEndsAt = 2;
         optional bool rolledBack = 3;
+    }
+    message PhoneNumberSharing {
+        optional bool phoneSharingSupported = 1;
+    }
+    message RecentConversationsOnDemand {
+        optional bool supported = 1;
     }
     message ReverseHistorySync {
         repeated Product enabledProducts = 1;
