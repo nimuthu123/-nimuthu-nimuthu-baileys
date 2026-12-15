@@ -11,10 +11,19 @@ import "../ServerSync/ServerSync.proto";
 import "../CompanionReg/CompanionReg.proto";
 import "../MmsRetry/MmsRetry.proto";
 
+message GroupRootKeyRequest {
+    optional string keyId = 1;
+}
+
+message MembershipFormKeyFingerprintVerification {
+    optional string requestId = 1;
+    optional string keyId = 2;
+    optional bytes keyFingerprint = 3;
+}
+
 message GroupRootKeyShareEntry {
     optional bytes groupRootKey = 1;
     optional string keyId = 2;
-    optional int64 expiryTimestampMs = 3;
     optional int64 createdTimestampMs = 4;
 }
 
@@ -39,6 +48,7 @@ message AIRichResponseMessage {
 message MemberLabel {
     optional string label = 1;
     optional int64 labelTimestamp = 2;
+    optional bool showAdminBadge = 3;
 }
 
 message UrlTrackingMap {
@@ -82,6 +92,27 @@ message MessageSecretMessage {
     optional sfixed32 version = 1;
     optional bytes encIv = 2;
     optional bytes encPayload = 3;
+}
+
+message DraftMessageSync {
+    optional string chatJid = 1;
+    optional string altChatJid = 2;
+    optional Action action = 3;
+    optional int64 editTimestampMs = 4;
+    optional Message draft = 5;
+    optional ClearReason clearReason = 6;
+    enum Action {
+        ACTION_UNKNOWN = 0;
+        SET = 1;
+        CLEAR = 2;
+    }
+    enum ClearReason {
+        CLEAR_REASON_UNKNOWN = 0;
+        USER_CLEARED = 1;
+        SENT = 2;
+        CHAT_LOCKED = 3;
+        REPLACED_BY_NON_TEXT = 4;
+    }
 }
 
 message GroupMention {
@@ -136,6 +167,20 @@ message PaymentBackground {
     enum Type {
         UNKNOWN = 0;
         DEFAULT = 1;
+    }
+}
+
+message PaymentGift {
+    optional uint32 version = 1;
+    optional string look = 2;
+    optional uint32 design = 3;
+    optional int64 seed = 4;
+    optional Occasion occasion = 5;
+    enum Occasion {
+        UNKNOWN = 0;
+        BIRTHDAY = 1;
+        NEW_YEAR = 2;
+        CHRISTMAS = 3;
     }
 }
 
@@ -194,6 +239,20 @@ message TemplateButton {
     }
 }
 
+message StatusPixKey {
+    optional string key = 1;
+    optional KeyType keyType = 2;
+    optional string displayName = 3;
+    enum KeyType {
+        UNKNOWN = 0;
+        CPF = 1;
+        CNPJ = 2;
+        PHONE = 3;
+        EMAIL = 4;
+        EVP = 5;
+    }
+}
+
 message Location {
     optional double degreesLatitude = 1;
     optional double degreesLongitude = 2;
@@ -217,6 +276,8 @@ message InteractiveAnnotation {
         ContextInfo.ForwardedNewsletterMessageInfo newsletter = 3;
         bool embeddedAction = 6;
         TapLinkAction tapAction = 7;
+        StatusPixKey pixKey = 9;
+        Message.StickerMessage sticker = 10;
     }
     enum StatusLinkType {
         RASTERIZED_LINK_PREVIEW = 1;
@@ -292,6 +353,7 @@ message MessageContextInfo {
     optional bytes associatedPrimaryIdentityKey = 19;
     optional string teeContextAnchorMessageId = 20;
     optional Protocol.ACP2Setting acp2Setting = 21;
+    optional Message.ChatModeFutureProof chatModeFutureProof = 23;
     enum MessageAddonExpiryType {
         STATIC = 1;
         DEPENDENT_ON_PARENT = 2;
@@ -336,6 +398,10 @@ message MessageAssociation {
         POLL_ADD_OPTION = 20;
         AV1_VIDEO_DUAL_UPLOAD = 21;
         STREAMED_HD_VIDEO_DUAL_UPLOAD = 22;
+        ORIGINAL_VIDEO_DUAL_UPLOAD = 23;
+        ORIGINAL_IMAGE_DUAL_UPLOAD = 24;
+        STREAMED_HEVC_VIDEO_DUAL_UPLOAD = 25;
+        AVIF_IMAGE_DUAL_UPLOAD = 26;
     }
 }
 
@@ -406,6 +472,10 @@ message ContextInfo {
     optional AICommon.AIProvenance aiProvenance = 81;
     repeated uint32 experienceIds = 82 [packed=true];
     optional string partnerDeepLinkToken = 83;
+    optional uint32 sourceExperienceId = 84;
+    repeated uint32 sourceExperienceIds = 85 [packed=true];
+    optional bytes foaMutualsSignature = 86;
+    optional fixed32 forwardReachScore = 87;
     message AdReplyInfo {
         optional string advertiserName = 1;
         optional MediaType mediaType = 2;
@@ -545,6 +615,7 @@ message ContextInfo {
         optional bool canRequestFeedback = 3;
         optional bool canBeReshared = 4;
         optional bool canReceiveMultiReact = 5;
+        optional bool canReceivePersonalizedQuickReplyEmojis = 6;
     }
     enum ForwardOrigin {
         UNKNOWN = 0;
@@ -584,6 +655,10 @@ message ContextInfo {
         AV1_VIDEO_CHILD = 10;
         STREAMED_VIDEO_PARENT = 11;
         STREAMED_VIDEO_CHILD = 12;
+        ORIGINAL_VIDEO_CHILD = 13;
+        ORIGINAL_IMAGE_CHILD = 14;
+        STREAMED_HEVC_VIDEO_CHILD = 15;
+        AVIF_IMAGE_CHILD = 16;
     }
     message PartiallySelectedContent {
         optional string text = 1;
@@ -608,9 +683,12 @@ message ContextInfo {
         optional AudienceType audienceType = 1;
         optional string listName = 2;
         optional string listEmoji = 3;
+        optional string orgId = 4;
         enum AudienceType {
             UNKNOWN = 0;
             CLOSE_FRIENDS = 1;
+            CUSTOM_LIST = 2;
+            ORG = 3;
         }
     }
     enum StatusSourceType {
@@ -750,6 +828,10 @@ message Message {
     optional RequestLocationMessage requestLocationMessage = 136;
     optional FutureProofMessage botGroupParticipantMessage = 137;
     optional RequestLocationUpdateMessage requestLocationUpdateMessage = 138;
+    optional VpcRequestMessage vpcRequestMessage = 139;
+    optional VideoMessage instantVideoMessage = 140;
+    optional PaymentDetailsMessage paymentDetailsMessage = 141;
+    optional FutureProofMessage audioStickerPackMessage = 142;
     message AlbumMessage {
         optional uint32 expectedImageCount = 2;
         optional uint32 expectedVideoCount = 3;
@@ -799,6 +881,7 @@ message Message {
         optional fixed32 backgroundArgb = 20;
         optional bool viewOnce = 21;
         optional string accessibilityLabel = 22;
+        optional string caption = 24;
     }
     message BCallMessage {
         optional string sessionId = 1;
@@ -882,6 +965,12 @@ message Message {
         optional MessageContextInfo messageContextInfo = 10;
         optional uint32 callEntryPoint = 11;
         optional string callReason = 12;
+        optional ReasonForCalling reasonForCalling = 13;
+        message ReasonForCalling {
+            optional string callId = 1;
+            optional uint32 revision = 2;
+            optional string reason = 3;
+        }
     }
     message CallLogMessage {
         optional bool isVideo = 1;
@@ -929,6 +1018,14 @@ message Message {
     }
     message ChatDefaultWallpaper {
         optional bool isDoodleEnabled = 1;
+    }
+    message ChatModeFutureProof {
+        optional ChatMode chatMode = 1;
+        enum ChatMode {
+            NOTIFIED = 0;
+            READ_ONLY = 1;
+            BLOCKED = 2;
+        }
     }
     message ChatSolidColorWallpaper {
         optional fixed32 backgroundLightArgb = 1;
@@ -978,6 +1075,11 @@ message Message {
     message CommentMessage {
         optional Message message = 1;
         optional Protocol.MessageKey targetMessageKey = 2;
+    }
+    message CompanionRecoveryKeyDistribution {
+        optional bytes primaryRecoveryPubKey = 1;
+        optional int64 recoveryKeyDistributionTimestamp = 2;
+        optional bytes primaryRecoveryKemPubKey = 3;
     }
     message ConditionalRevealMessage {
         optional bytes encPayload = 1;
@@ -1030,6 +1132,7 @@ message Message {
         optional uint32 thumbnailWidth = 19;
         optional string caption = 20;
         optional string accessibilityLabel = 21;
+        optional string qrUrl = 23;
     }
     message EncCommentMessage {
         optional Protocol.MessageKey targetMessageKey = 1;
@@ -1267,6 +1370,7 @@ message Message {
         ON_DEMAND = 6;
         NO_HISTORY = 7;
         MESSAGE_ACCESS_STATUS = 8;
+        RECENT_CONVERSATIONS_ON_DEMAND = 9;
     }
     message ImageMessage {
         optional string url = 1;
@@ -1308,6 +1412,7 @@ message Message {
     }
     message InitialSecurityNotificationSettingSync {
         optional bool securityNotificationEnabled = 1;
+        optional int32 initialAppTheme = 2;
     }
     enum InsightDeliveryState {
         SENT = 0;
@@ -1446,6 +1551,7 @@ message Message {
         optional string videoContentUrl = 7;
         optional EmbeddedMusic musicMetadata = 8;
         optional string videoContentCaption = 9;
+        optional string videoId = 10;
         enum SocialMediaPostType {
             NONE = 0;
             REEL = 1;
@@ -1579,6 +1685,22 @@ message Message {
         optional string artworkUri = 3;
         optional int32 style = 4;
         optional ContextInfo contextInfo = 5;
+        optional Lyrics lyrics = 6;
+        message Lyrics {
+            repeated Line lines = 1;
+            message Line {
+                optional int64 startTimeInMs = 1;
+                optional int64 endTimeInMs = 2;
+                optional string text = 3;
+                repeated WordOffset wordOffsets = 4;
+                message WordOffset {
+                    optional int32 startIndex = 1;
+                    optional int32 endIndex = 2;
+                    optional int64 startOffsetMs = 3;
+                    optional int64 endOffsetMs = 4;
+                }
+            }
+        }
         enum MusicMessageStyle {
             UNKNOWN = 0;
             VINYL = 1;
@@ -1624,6 +1746,24 @@ message Message {
         }
         enum OrderSurface {
             CATALOG = 1;
+        }
+    }
+    message PaymentDetailsMessage {
+        optional ServiceType serviceType = 1;
+        optional Money amount = 2;
+        optional string payeeName = 3;
+        optional string payerName = 4;
+        optional int64 transactionTimestampMs = 5;
+        optional string transactionId = 6;
+        optional Status status = 7;
+        optional ContextInfo contextInfo = 17;
+        enum ServiceType {
+            UNKNOWN = 0;
+            UPI = 1;
+        }
+        enum Status {
+            STATUS_UNKNOWN = 0;
+            SUCCESS = 1;
         }
     }
     message PaymentExtendedMetadata {
@@ -1706,6 +1846,7 @@ message Message {
         optional CompanionCanonicalUserNonceFetchRequest companionCanonicalUserNonceFetchRequest = 10;
         optional BizBroadcastInsightsContactListRequest bizBroadcastInsightsContactListRequest = 11;
         optional BizBroadcastInsightsRefreshRequest bizBroadcastInsightsRefreshRequest = 12;
+        optional RecentConversationsOnDemandRequest recentConversationsOnDemandRequest = 13;
         message BizBroadcastInsightsContactListRequest {
             optional string campaignId = 1;
         }
@@ -1745,9 +1886,18 @@ message Message {
             optional int64 oldestMsgTimestampMs = 5;
             optional string accountLid = 6;
             optional bool supportInlineResponse = 7;
+            optional Mode mode = 8;
+            enum Mode {
+                MODE_UNSPECIFIED = 0;
+                INITIAL_REVERSE_HISTORY = 1;
+            }
         }
         message PlaceholderMessageResendRequest {
             optional Protocol.MessageKey messageKey = 1;
+        }
+        message RecentConversationsOnDemandRequest {
+            optional uint32 conversationCount = 1;
+            optional uint32 messagesPerConversation = 2;
         }
         message RequestStickerReupload {
             optional string fileSha256 = 1;
@@ -1898,6 +2048,7 @@ message Message {
         BUSINESS_BROADCAST_INSIGHTS_DELIVERED_TO = 12;
         BUSINESS_BROADCAST_INSIGHTS_REFRESH = 13;
         CONTACT_REFRESH_REQUEST = 14;
+        RECENT_CONVERSATIONS_ON_DEMAND_REQUEST = 15;
     }
     message PinInChatMessage {
         optional Protocol.MessageKey key = 1;
@@ -1937,9 +2088,11 @@ message Message {
         optional int64 endTime = 9;
         optional bool hideParticipantName = 10;
         optional bool allowAddOption = 11;
+        optional bool shuffleOptions = 12;
         message Option {
             optional string optionName = 1;
             optional string optionHash = 2;
+            optional int64 optionDatetime = 3;
         }
     }
     message PollEncValue {
@@ -2035,6 +2188,16 @@ message Message {
         optional Message.SharedDeviceContactHashKeyShare sharedDeviceContactHashKeyShare = 36;
         optional Message.SharedDeviceContactHashKeyRequest sharedDeviceContactHashKeyRequest = 37;
         repeated string additionalPromptIds = 38;
+        optional GroupRootKeyRequest groupRootKeyRequest = 39;
+        optional MembershipFormKeyFingerprintVerification membershipFormKeyFingerprintVerification = 40;
+        optional GroupRootKeyShare groupRootKeyShare = 41;
+        optional MessageEditDisplayType messageEditDisplayType = 42;
+        optional DraftMessageSync draftMessageSync = 43;
+        optional Message.CompanionRecoveryKeyDistribution companionRecoveryKeyDistribution = 44;
+        enum MessageEditDisplayType {
+            DEFAULT = 0;
+            LINK_PREVIEW_ONLY = 1;
+        }
         enum Type {
             REVOKE = 0;
             EPHEMERAL_SETTING = 3;
@@ -2071,6 +2234,11 @@ message Message {
             ACP2_SETTING = 39;
             SHARED_DEVICE_CONTACT_HASH_KEY_SHARE = 40;
             SHARED_DEVICE_CONTACT_HASH_KEY_REQUEST = 41;
+            GROUP_ROOT_KEY_REQUEST = 42;
+            MEMBERSHIP_FORM_KEY_FINGERPRINT_VERIFICATION = 43;
+            GROUP_ROOT_KEY_SHARE = 44;
+            DRAFT_MESSAGE_SYNC = 45;
+            COMPANION_RECOVERY_KEY_DISTRIBUTION = 46;
         }
     }
     message QuestionResponseMessage {
@@ -2111,6 +2279,7 @@ message Message {
         optional LocalChatState localChatState = 1;
         optional WelcomeTrigger welcomeTrigger = 2;
         optional AICommon.BotAgentMetadata botAgentMetadata = 3;
+        optional uint32 activationVariant = 4;
         enum LocalChatState {
             EMPTY = 0;
             NON_EMPTY = 1;
@@ -2118,6 +2287,7 @@ message Message {
         enum WelcomeTrigger {
             CHAT_OPEN = 0;
             COMPANION_PAIRING = 1;
+            NON_META_AI_ACTIVATION = 2;
         }
     }
     message RootSecretDistributeMessage {
@@ -2161,6 +2331,7 @@ message Message {
         optional Protocol.MessageKey requestMessageKey = 3;
         optional PaymentBackground background = 4;
         optional string transactionData = 5;
+        optional PaymentGift gift = 6;
     }
     message SenderKeyDistributionMessage {
         optional string groupId = 1;
@@ -2305,6 +2476,13 @@ message Message {
             optional bool isLottie = 5;
             optional string mimetype = 6;
             optional int32 premium = 7;
+            optional Audio audio = 8;
+            message Audio {
+                optional string fileName = 1;
+                optional bytes fileSha256 = 2;
+                optional string mimetype = 3;
+                optional bytes waveform = 4;
+            }
         }
         enum StickerPackOrigin {
             FIRST_PARTY = 0;
@@ -2411,6 +2589,19 @@ message Message {
         enum VideoSourceType {
             USER_VIDEO = 0;
             AI_GENERATED = 1;
+        }
+    }
+    message VpcRequestMessage {
+        optional uint32 payloadSchemaVersion = 1;
+        optional ScopeHint scopeHint = 3;
+        optional bytes token = 4;
+        enum ScopeHint {
+            UNKNOWN = 0;
+            WA_ONLY = 1;
+            WAFFLE = 2;
+            WA_META_AI = 3;
+            META_AI_ONLY = 4;
+            FOA_ONLY = 5;
         }
     }
 }

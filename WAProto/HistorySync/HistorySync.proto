@@ -1,11 +1,12 @@
 syntax = "proto3";
 package HistorySync;
 
+import "../SyncAction/SyncAction.proto";
 import "../ChatLockSettings/ChatLockSettings.proto";
 import "../E2E/E2E.proto";
 import "../Web/Web.proto";
 import "../Protocol/Protocol.proto";
-import "../SyncAction/SyncAction.proto";
+import "../Aea/Aea.proto";
 
 message NotificationSettings {
     optional string messageVibrate = 1;
@@ -51,6 +52,7 @@ message StickerMetadata {
     optional bool isLottie = 12;
     optional string imageHash = 13;
     optional bool isAvatarSticker = 14;
+    optional SyncAction.StickerAudio audio = 15;
 }
 
 message AutoDownloadSettings {
@@ -115,6 +117,12 @@ message Account {
     optional string username = 2;
     optional string countryCode = 3;
     optional bool isUsernameDeleted = 4;
+    optional PnLearnState pnLearnState = 6;
+    enum PnLearnState {
+        UNSET = 0;
+        SHARED = 1;
+        HIDDEN = 2;
+    }
 }
 
 message InlineContact {
@@ -128,6 +136,25 @@ message InlineContact {
 message PhoneNumberToLIDMapping {
     optional string pnJid = 1;
     optional string lidJid = 2;
+}
+
+message GroupRootKey {
+    optional string keyId = 1;
+    optional bytes rootKey = 2;
+    optional bool isCurrent = 3;
+    optional int64 createdTimestampMs = 4;
+    optional KeySource keySource = 5;
+    enum KeySource {
+        UNKNOWN = 0;
+        TRUSTED = 1;
+        MEMBER = 2;
+    }
+}
+
+message ConversationDraft {
+    optional E2E.Message content = 1;
+    optional int64 editTimestampMs = 2;
+    optional uint32 editorDeviceId = 3;
 }
 
 message IdentityVerificationState {
@@ -201,6 +228,12 @@ message Conversation {
     optional IdentityVerificationState identityVerification = 63;
     optional Protocol.ACP2Setting acp2Setting = 64;
     optional bool acp2HistoryWithheld = 65;
+    repeated GroupRootKey groupRootKeys = 66;
+    optional bool isWorkGroup = 67;
+    optional int32 nonE2EeType = 68;
+    optional Aea.NonE2EEAttestation.AccountType contactAccountEncryptionAttestationType = 69;
+    optional uint32 unreadReplyToMyMessageCount = 70;
+    optional ConversationDraft draft = 71;
     enum EndOfHistoryTransferType {
         COMPLETE_BUT_MORE_MESSAGES_REMAIN_ON_PRIMARY = 0;
         COMPLETE_AND_NO_MORE_MESSAGE_REMAIN_ON_PRIMARY = 1;
@@ -215,9 +248,13 @@ message Conversation {
     }
 }
 
-message RecoverableHistoryConversation {
-    optional string historyChatId = 1;
-    optional string accountLid = 2;
+message OmittedConversationMetadata {
+    optional string snapshotId = 1;
+    optional uint64 snapshotTimestampMs = 2;
+    optional uint32 batchIndex = 3;
+    optional uint32 batchCount = 4;
+    optional bool complete = 5;
+    repeated Conversation conversations = 6;
 }
 
 message HistorySync {
@@ -242,8 +279,9 @@ message HistorySync {
     repeated InlineContact inlineContacts = 20;
     optional bool inlineContactsProvided = 21;
     repeated StickerMetadata favoriteStickers = 22;
-    repeated RecoverableHistoryConversation omittedConversations = 23;
-    optional bool omittedConversationsProvided = 24;
+    optional OmittedConversationMetadata omittedConversationMetadata = 25;
+    optional string omittedConversationMetadataSnapshotId = 26;
+    optional bytes spieKey = 27;
     enum BotAIWaitListState {
         IN_WAITLIST = 0;
         AI_AVAILABLE = 1;
@@ -256,6 +294,7 @@ message HistorySync {
         PUSH_NAME = 4;
         NON_BLOCKING_DATA = 5;
         ON_DEMAND = 6;
+        RECENT_CONVERSATIONS_ON_DEMAND = 9;
     }
 }
 
